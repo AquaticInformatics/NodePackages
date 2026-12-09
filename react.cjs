@@ -619,7 +619,8 @@ var DynamicAnalyticsCore = class {
         this.blockedSequenceIds.delete(sequence.id);
       }, 10);
       const tracker = this.sequenceTracker[sequence.id] = this.sequenceTracker[sequence.id] ?? [];
-      if (sequence.steps[tracker.length] === dynamicEvent.id) {
+      const isStepAdded = sequence.steps[tracker.length] === dynamicEvent.id;
+      if (isStepAdded) {
         this.log(`Adding event ${dynamicEvent.id} to Sequence ${sequence.id} tracker`);
         tracker.push(dynamicEvent.id);
         this.blockedSequenceIds.add(sequence.id);
@@ -639,7 +640,7 @@ var DynamicAnalyticsCore = class {
         if (this.isTimedEvent(nextEventInSequence)) {
           this.startTimedEventTimerForSequence(nextEventInSequence, sequence);
         }
-        if (tracker.length === 1 && !isNil(sequence.timeout)) {
+        if (isStepAdded && tracker.length === 1 && !isNil(sequence.timeout)) {
           this.startSequenceTimeout(sequence);
         }
       }
@@ -651,8 +652,9 @@ var DynamicAnalyticsCore = class {
       throw new Error(`Timeout value must be greater than 0 for event ${dynamicEvent.id}`);
     }
     const tracker = this.timedEventForSequenceTracker[sequence.id] = this.timedEventForSequenceTracker[sequence.id] ?? {};
-    if (!isNil(tracker[dynamicEvent.id])) {
-      throw new Error(`Timer event already exists for event ${dynamicEvent.id} in sequence ${sequence.id}`);
+    const existingTimer = tracker[dynamicEvent.id];
+    if (!isNil(existingTimer)) {
+      clearTimeout(existingTimer);
     }
     this.log(`Timer starting for event ${dynamicEvent.id} in sequence ${sequence.id}`);
     tracker[dynamicEvent.id] = setTimeout(() => {
